@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "gnome-extension-skill": {
+      "source": "johanan-23/gnome-extension-skill",
+      "commit": "932d9f670f9d0e603d2d1c69021d0383b1466f31",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "0597ddbc545c235c57f9dfd3ed71fa48b28e2aa9152f0fc350afc56fd5459cae"
+    }
+  }
+}
