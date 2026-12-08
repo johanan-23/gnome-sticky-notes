@@ -23,6 +23,11 @@
       <summary>Keep every note above application windows</summary>
       <description>Each note can also be kept on top on its own from its menu.</description>
     </key>
+    <key name="fade-notes" type="b">
+      <default>true</default>
+      <summary>Fade notes in and out</summary>
+      <description>Fade when notes are shown or hidden and when the overview closes. Follows the desktop's animation setting.</description>
+    </key>
     <key name="use-system-font" type="b">
       <default>true</default>
       <summary>Use system font</summary>

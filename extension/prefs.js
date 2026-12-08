@@ -40,6 +40,12 @@ export default class StickyNotesPreferences extends ExtensionPreferences {
             'Keep all notes on top',
             'Notes stay above application windows. A single note can be kept on top from its menu.',
         ));
+        behavior.add(switchRow(
+            settings,
+            'fade-notes',
+            'Fade notes in and out',
+            'When notes are shown or hidden, and when the overview closes',
+        ));
         page.add(behavior);
 
         const font = new Adw.PreferencesGroup({

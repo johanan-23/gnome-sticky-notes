@@ -57,10 +57,12 @@ import {
 import {EditHistory} from './history.js';
 import {DesktopLayer} from './layer.js';
 import {NoteRibbon} from './ribbon.js';
+import {addNoteClones, isWorkspaceSlide} from './slide.js';
 
 const BUTTON_PRIMARY = 1;
 const BUTTON_SECONDARY = 3;
 const HANDLE = 18;
+const FADE_TIME = 180;
 // Extra pixels around a checkbox glyph that still count as a hit.
 const BOX_SLOP = 3;
 const MOVE_KEYS = new Set([
@@ -140,6 +142,9 @@ export class NoteBoard {
         global.workspace_manager.connectObject(
             'active-workspace-changed', () => this._applyVisibility(),
             this);
+        Main.uiGroup.connectObject(
+            'child-added', (_group, child) => this._onUiChild(child),
+            this);
         this._load();
     }
 
@@ -164,6 +169,7 @@ export class NoteBoard {
         Main.overview.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
+        Main.uiGroup.disconnectObject(this);
         this._interfaceSettings?.disconnectObject(this);
         this._interfaceSettings = null;
         for (const view of [...this._views.values()])
@@ -416,7 +422,35 @@ export class NoteBoard {
 
     _setOverview(open) {
         this._overview = open;
-        this._applyVisibility();
+        // The overview covers the notes as it opens, so only fade them back.
+        this._applyVisibility(!open);
+    }
+
+    // The Shell adds the workspace switch slide straight above the window
+    // group, which covers the notes for the whole slide.
+    _onUiChild(child) {
+        if (!this._ready || !isWorkspaceSlide(child))
+            return;
+        if (this._store.hidden || this._overview)
+            return;
+        const stick = this._settings.get_boolean('stick');
+        const views = new Map();
+        for (const view of this._views.values())
+            views.set(view.frame, view);
+        const entries = [];
+        for (const layer of [this._layer, this._desktop.top]) {
+            for (const frame of layer.get_children()) {
+                const view = views.get(frame);
+                if (!view || view.fadingOut)
+                    continue;
+                entries.push({
+                    frame,
+                    workspace: stick ? -1 : view.note.workspace,
+                    onTop: layer === this._desktop.top,
+                });
+            }
+        }
+        addNoteClones(child, entries);
     }
 
     _onMonitors() {
@@ -427,14 +461,55 @@ export class NoteBoard {
         });
     }
 
-    _applyVisibility() {
+    _applyVisibility(fade = false) {
         const show = this._ready && !this._store.hidden && !this._overview;
         const stick = this._settings.get_boolean('stick');
         const space = this._workspace();
+        fade &&= this._settings.get_boolean('fade-notes');
         for (const view of this._views.values()) {
             const onSpace = stick || view.note.workspace === space;
-            view.frame.visible = show && onSpace;
+            this._setShown(view, show && onSpace, fade);
         }
+    }
+
+    // The fade follows the desktop's animation settings, so it is skipped
+    // when animations are turned off.
+    _setShown(view, shown, fade) {
+        const {frame} = view;
+        if (shown === (frame.visible && !view.fadingOut))
+            return;
+        frame.remove_transition('opacity');
+        view.fadingOut = false;
+        if (!fade) {
+            frame.opacity = 255;
+            frame.visible = shown;
+            return;
+        }
+        if (shown) {
+            if (!frame.visible) {
+                frame.opacity = 0;
+                frame.show();
+            }
+            frame.ease({
+                opacity: 255,
+                duration: FADE_TIME,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+            return;
+        }
+        view.fadingOut = true;
+        frame.ease({
+            opacity: 0,
+            duration: FADE_TIME,
+            mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            onStopped: finished => {
+                if (!finished)
+                    return;
+                view.fadingOut = false;
+                frame.hide();
+                frame.opacity = 255;
+            },
+        });
     }
 
     _create(at) {
@@ -480,7 +555,7 @@ export class NoteBoard {
         this._store.hidden = !this._store.hidden;
         if (this._store.hidden)
             this._blur();
-        this._applyVisibility();
+        this._applyVisibility(true);
         this._scheduleSave();
     }
 
