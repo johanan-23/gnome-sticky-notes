@@ -131,7 +131,9 @@ dbus-update-activation-environment XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME 
 gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 echo "\$DBUS_SESSION_BUS_ADDRESS" >$d/bus
-exec gnome-shell --headless --wayland --no-x11 \\
+# Without a GPU (CI containers) Shell turns animations off, which would skip
+# every slide and fade the tests check; --force-animations keeps them on.
+exec gnome-shell --headless --wayland --no-x11 --force-animations \\
     --virtual-monitor 1280x800 --wayland-display=$display
 EOF
     chmod +x "$d/run.sh"
