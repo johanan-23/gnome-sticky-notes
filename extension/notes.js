@@ -39,11 +39,18 @@ import {
     STYLE_UNDERLINE,
 } from './format.js';
 import {
-    COLOR_LABELS,
+    colorName,
+    hexToRgb,
+    noteColors,
+    readPalette,
+    remapColor,
+    rgba,
+    sameColors,
+    swatchOrder,
+} from './colors.js';
+import {
     MIN_H,
     MIN_W,
-    PALETTE,
-    SWATCH_ORDER,
     clamp,
     decodeStore,
     emptyStore,
@@ -88,8 +95,8 @@ const ENTER_KEYS = new Set([
     Clutter.KEY_KP_Enter,
     Clutter.KEY_ISO_Enter,
 ]);
-const PALE_INK = [154, 149, 142].map(channel => Math.round(channel / 255 * 65535));
-const PALE_ALPHA = Math.round(0.72 * 65535);
+// Ticked checklist items are drawn in the note's ink at this strength.
+const DONE_ALPHA = Math.round(0.45 * 65535);
 
 function color4(r, g, b, a) {
     const color = new Cogl.Color();
@@ -116,8 +123,7 @@ export class NoteBoard {
         this._overview = Main.overview.visible;
         this._path = GLib.build_filenamev([GLib.get_user_data_dir(), 'sticky-notes', 'notes.json']);
         this._cancellable = new Gio.Cancellable();
-        this._ink = color4(50 / 255, 47 / 255, 56 / 255, 1);
-        this._select = color4(50 / 255, 47 / 255, 56 / 255, 0.16);
+        this._palette = readPalette(settings.get_strv('palette'));
         this._desktop = new DesktopLayer();
         this._layer = this._desktop.actor;
         this._menuManager = new PopupMenu.PopupMenuManager(this._layer);
@@ -205,6 +211,9 @@ export class NoteBoard {
 
     applySettings() {
         this._whenReady(() => {
+            this._applyPalette();
+            for (const view of this._views.values())
+                this._paint(view);
             this._clampAll();
             for (const view of this._views.values())
                 this._place(view);
@@ -214,6 +223,32 @@ export class NoteBoard {
             this._applyVisibility();
             this._scheduleSave();
         });
+    }
+
+    // A changed palette: each note follows its color to its new place
+    // (see remapColor), so reordering or removing colors keeps notes sane.
+    _applyPalette() {
+        const next = readPalette(this._settings.get_strv('palette'));
+        if (sameColors(next, this._palette))
+            return;
+        const before = this._palette;
+        this._palette = next;
+        for (const note of [...this._store.notes, ...this._store.trash])
+            note.color = remapColor(note.color, before, next);
+    }
+
+    // Appearance settings that are the same for every note.
+    _looks() {
+        const s = this._settings;
+        return {
+            saturation: s.get_double('color-saturation'),
+            contrast: s.get_double('color-contrast'),
+            opacity: s.get_int('note-opacity'),
+            autoText: s.get_boolean('auto-text-color'),
+            textColor: s.get_string('text-color'),
+            showBorder: s.get_boolean('show-border'),
+            borderColor: s.get_string('border-color'),
+        };
     }
 
     status() {
@@ -535,8 +570,8 @@ export class NoteBoard {
             w,
             h,
             expanded_h: h,
-            color: this._store.notes.length % PALETTE.length,
-            size: 13,
+            color: this._newColor(),
+            size: normalizeSize(this._settings.get_int('note-font-size')),
             collapsed: false,
             locked: false,
             on_top: false,
@@ -549,6 +584,12 @@ export class NoteBoard {
         this._store.notes.push(note);
         this._mount(note, true);
         this._scheduleSave();
+    }
+
+    _newColor() {
+        const chosen = this._settings.get_int('default-color');
+        const count = this._palette.length;
+        return chosen >= 0 ? chosen % count : this._store.notes.length % count;
     }
 
     _toggle() {
@@ -663,7 +704,7 @@ export class NoteBoard {
         });
         const card = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
-            style_class: `sticky-note ${PALETTE[note.color]}`,
+            style_class: 'sticky-note',
             x_expand: true,
             y_expand: true,
         });
@@ -693,10 +734,6 @@ export class NoteBoard {
             line_wrap: true,
             line_wrap_mode: Pango.WrapMode.WORD_CHAR,
             font_name: this._noteFont(note.size),
-            color: this._ink,
-            cursor_color: this._ink,
-            selection_color: this._select,
-            selected_text_color: this._ink,
             cursor_type: note.locked ? Clutter.CursorType.DEFAULT : Clutter.CursorType.TEXT,
             margin_top: 4,
             margin_bottom: 8,
@@ -880,10 +917,20 @@ export class NoteBoard {
     }
 
     _paint(view) {
-        const name = PALETTE[view.note.color] ?? PALETTE[0];
-        for (const color of PALETTE)
-            view.card.remove_style_class_name(color);
-        view.card.add_style_class_name(name);
+        const colors = noteColors(this._palette, view.note.color, this._looks());
+        view.colors = colors;
+        view.card.set_style(
+            `background-color: ${rgba(colors.background, colors.alpha)}; border-color: ${colors.border};`);
+        // Light text on a dark note: the grip and corner overlays turn light.
+        if (colors.dark)
+            view.card.add_style_class_name('sticky-note-dark');
+        else
+            view.card.remove_style_class_name('sticky-note-dark');
+        const [r, g, b] = hexToRgb(colors.ink).map(c => c / 255);
+        view.text.color = color4(r, g, b, 1);
+        view.text.cursor_color = color4(r, g, b, 1);
+        view.text.selected_text_color = color4(r, g, b, 1);
+        view.text.selection_color = color4(r, g, b, 0.18);
         view.text.editable = !view.note.locked;
         const cursor = view.note.locked
             ? Clutter.CursorType.DEFAULT
@@ -1653,6 +1700,7 @@ export class NoteBoard {
     }
 
     _showAttrs(view) {
+        this._inkFor = view.colors?.ink ?? '#322f38';
         const runs = attributeRuns(view.note.text, view.note.spans, view.note.sizes);
         if (runs.length) {
             const list = new Pango.AttrList();
@@ -1681,8 +1729,9 @@ export class NoteBoard {
         if ((run.style & STYLE_STRIKE) || run.done)
             add(Pango.attr_strikethrough_new(true));
         if (run.done) {
-            add(Pango.attr_foreground_new(PALE_INK[0], PALE_INK[1], PALE_INK[2]));
-            add(Pango.attr_foreground_alpha_new(PALE_ALPHA));
+            const [r, g, b] = hexToRgb(this._inkFor).map(c => Math.round(c / 255 * 65535));
+            add(Pango.attr_foreground_new(r, g, b));
+            add(Pango.attr_foreground_alpha_new(DONE_ALPHA));
         }
         if (run.size)
             add(Pango.attr_size_new(run.size * Pango.SCALE));
@@ -1781,7 +1830,7 @@ export class NoteBoard {
     }
 
     _setColor(view, index) {
-        view.note.color = index % PALETTE.length;
+        view.note.color = index % this._palette.length;
         this._paint(view);
         this._scheduleSave();
     }
@@ -1851,20 +1900,26 @@ export class NoteBoard {
             style_class: 'sticky-note-caption',
             x_align: Clutter.ActorAlign.START,
         }));
-        for (const row of [SWATCH_ORDER.slice(0, 8), SWATCH_ORDER.slice(8)]) {
+        // Rows of eight, like the default palette; a longer palette adds rows.
+        const order = swatchOrder(this._palette);
+        const current = view.note.color % this._palette.length;
+        const looks = this._looks();
+        for (let start = 0; start < order.length; start += 8) {
             const line = new St.BoxLayout({
                 style_class: 'sticky-swatch-row',
                 x_align: Clutter.ActorAlign.CENTER,
             });
-            for (const index of row) {
-                const name = PALETTE[index];
+            for (const index of order.slice(start, start + 8)) {
+                const shown = noteColors(this._palette, index, {...looks, opacity: 100});
                 const button = new St.Button({
-                    style_class: `sticky-swatch ${name}${index === view.note.color ? ' current' : ''}`,
+                    style_class: `sticky-swatch${index === current ? ' current' : ''}`,
+                    style: `background-color: ${shown.background};`,
                     width: 22,
                     height: 22,
                     can_focus: false,
-                    accessible_name: COLOR_LABELS[name],
+                    accessible_name: colorName(this._palette[index]),
                 });
+                button._paletteIndex = index;
                 button.connectObject('clicked', () => {
                     this._setColor(view, index);
                     this._markCurrent(colors, index);
@@ -1944,12 +1999,11 @@ export class NoteBoard {
     }
 
     _markCurrent(colors, index) {
-        const name = PALETTE[index];
         for (const row of colors.get_children()) {
             if (!row.has_style_class_name('sticky-swatch-row'))
                 continue;
             for (const button of row.get_children()) {
-                if (button.has_style_class_name(name))
+                if (button._paletteIndex === index)
                     button.add_style_class_name('current');
                 else
                     button.remove_style_class_name('current');

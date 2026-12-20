@@ -72,9 +72,36 @@ function findChild(widget, type) {
     return null;
 }
 
+// Buttons inside a widget, named by tooltip or label, with their places.
+function buttonsOf(widget, window) {
+    return [...descendants(widget)]
+        .filter(w => w instanceof Gtk.Button && !(w instanceof Gtk.ColorDialogButton) &&
+            !(w instanceof Gtk.FontDialogButton) && w.get_mapped())
+        .map(w => ({
+            name: w.tooltip_text || w.label || w.icon_name || '',
+            sensitive: w.get_sensitive(),
+            rect: rectOf(w, window),
+        }))
+        .filter(b => b.name);
+}
+
+function pageOf(widget) {
+    let w = widget;
+    while (w && !(w instanceof Adw.PreferencesPage))
+        w = w.get_parent();
+    return w;
+}
+
 function describe(row, window) {
+    const entry = findChild(row, Gtk.Entry);
+    const colorButton = findChild(row, Gtk.ColorDialogButton);
     const base = {
         title: row.title,
+        page: pageOf(row)?.name ?? '',
+        buttons: buttonsOf(row, window),
+        ...(entry ? {entryText: entry.text, entry: rectOf(entry, window),
+            entryError: entry.has_css_class('error')} : {}),
+        ...(colorButton ? {color: rgbHex(colorButton.rgba), picker: rectOf(colorButton, window)} : {}),
         subtitle: row.subtitle ?? '',
         sensitive: row.get_sensitive() && (row.get_parent()?.get_sensitive() ?? true),
         visible: inView(row, window),
@@ -84,6 +111,15 @@ function describe(row, window) {
         const control = findChild(row, Gtk.Switch);
         return {...base, type: 'switch', active: row.active, control: rectOf(control, window)};
     }
+    if (row instanceof Adw.ComboRow) {
+        const model = row.model;
+        const items = [];
+        for (let i = 0; i < (model?.get_n_items() ?? 0); i++)
+            items.push(model.get_string(i));
+        return {...base, type: 'combo', selected: row.selected, items};
+    }
+    if (row instanceof Adw.ButtonRow)
+        return {...base, type: 'button'};
     if (row instanceof Adw.SpinRow) {
         const buttons = [...descendants(row)].filter(c => c instanceof Gtk.Button);
         return {
@@ -100,6 +136,11 @@ function describe(row, window) {
     return {...base, type: 'row'};
 }
 
+function rgbHex(rgba) {
+    const part = v => Math.round(v * 255).toString(16).padStart(2, '0');
+    return `#${part(rgba.red)}${part(rgba.green)}${part(rgba.blue)}`;
+}
+
 function rows(window) {
     return [...descendants(window)]
         .filter(w => w instanceof Adw.PreferencesRow && w.get_visible())
@@ -109,7 +150,12 @@ function rows(window) {
 function groups(window) {
     return [...descendants(window)]
         .filter(w => w instanceof Adw.PreferencesGroup)
-        .map(g => ({title: g.title, description: g.description ?? ''}));
+        .map(g => ({title: g.title, description: g.description ?? '',
+            page: pageOf(g)?.name ?? '',
+            buttons: g.get_header_suffix() ? buttonsOf(g.get_header_suffix(), window)
+                .concat(g.get_header_suffix() instanceof Gtk.Button && g.get_header_suffix().get_mapped()
+                    ? [{name: g.get_header_suffix().tooltip_text, sensitive: g.get_header_suffix().get_sensitive(),
+                        rect: rectOf(g.get_header_suffix(), window)}] : []) : []}));
 }
 
 const app = new Adw.Application({
@@ -154,21 +200,50 @@ app.connect('activate', () => {
         try {
             if (command.cmd === 'rows') {
                 reply({rows: rows(window), groups: groups(window), size: [window.get_width(), window.get_height()]});
+            } else if (command.cmd === 'page') {
+                window.visible_page_name = command.name;
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+                    reply({ok: true});
+                    return GLib.SOURCE_REMOVE;
+                });
+                next();
+                return;
             } else if (command.cmd === 'reveal') {
                 const row = [...descendants(window)].find(w =>
                     w instanceof Adw.PreferencesRow && w.title === command.title);
                 if (!row)
                     throw new Error(`no row titled ${command.title}`);
-                // Scroll its page so the row sits in the middle of the view.
-                let scroller = row.get_parent();
-                while (scroller && !(scroller instanceof Gtk.ScrolledWindow))
-                    scroller = scroller.get_parent();
-                if (scroller) {
-                    const [, point] = row.compute_point(scroller.get_child(), new Graphene.Point({x: 0, y: 0}));
-                    const adj = scroller.vadjustment;
-                    const target = point.y - (adj.page_size - row.get_height()) / 2;
-                    adj.value = Math.max(adj.lower, Math.min(target, adj.upper - adj.page_size));
+                // Switch page first and let it settle, or the scroll below
+                // measures a page that is still sliding in.
+                const page = pageOf(row);
+                const switching = page && window.visible_page !== page;
+                if (switching)
+                    window.visible_page = page;
+                const scrollTo = () => {
+                    // Scroll its page so the row sits in the middle of the view.
+                    let scroller = row.get_parent();
+                    while (scroller && !(scroller instanceof Gtk.ScrolledWindow))
+                        scroller = scroller.get_parent();
+                    if (scroller) {
+                        const [, point] = row.compute_point(scroller.get_child(), new Graphene.Point({x: 0, y: 0}));
+                        const adj = scroller.vadjustment;
+                        const target = point.y - (adj.page_size - row.get_height()) / 2;
+                        adj.value = Math.max(adj.lower, Math.min(target, adj.upper - adj.page_size));
+                    }
+                };
+                if (switching) {
+                    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+                        scrollTo();
+                        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                            reply({ok: true});
+                            return GLib.SOURCE_REMOVE;
+                        });
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    next();
+                    return;
                 }
+                scrollTo();
                 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
                     reply({ok: true});
                     return GLib.SOURCE_REMOVE;

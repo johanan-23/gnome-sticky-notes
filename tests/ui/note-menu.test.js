@@ -23,7 +23,7 @@ describe('note menu', () => {
     it('offers colors, edit tools and note actions', async () => {
         await withNote();
         const r = await ctx.sh.run(`${OPEN}
-            const swatches = T.findAll(menu.actor, a => a.style_class?.startsWith?.('sticky-swatch ')).length;
+            const swatches = T.findAll(menu.actor, a => a._paletteIndex !== undefined).length;
             const tools = T.findAll(menu.actor, a => a.style_class === 'sticky-menu-tool').map(a => a.accessible_name);
             return {swatches, tools, labels: T.menuLabels(menu).filter(Boolean)};
         `);
@@ -45,7 +45,7 @@ describe('note menu', () => {
     it('changes the color, marks it, and saves it', async () => {
         await withNote({color: 0});
         const r = await ctx.sh.run(`${OPEN}
-            const swatches = T.findAll(menu.actor, a => a.style_class?.startsWith?.('sticky-swatch '));
+            const swatches = T.findAll(menu.actor, a => a._paletteIndex !== undefined);
             const target = swatches[5];
             await T.clickActor(target);
             await T.wait(150);

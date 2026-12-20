@@ -1,6 +1,6 @@
 # Working on Sticky Notes
 
-The GNOME Shell extension lives in `extension/`. `src/` holds an older Rust notes program that is not shipped.
+The GNOME Shell extension lives in `extension/`. Note colors come from `extension/colors.js` (pure, shared by the extension, the preferences and `tests/colors.test.js`); the Appearance page of the preferences is `extension/prefs/appearance.js` (preferences-only modules go in `extension/prefs/`, where GTK may be imported; `tools/check-ego.py` forbids GTK in every other file). `src/` holds an older Rust notes program that is not shipped.
 
 ## The rule: preflight passes before anything merges or ships
 
@@ -49,6 +49,7 @@ A new setting needs: a schema key, a preferences row, a line in `tests/ui/prefs.
 | `settings.test.js` | every setting takes effect while running, including workspaces and fading |
 | `prefs.test.js` | the real preferences window, clicked with real input, against the running extension |
 | `appearance.test.js` | contrast on all 16 colours, light and dark menus, a screenshot gallery |
+| `appearance-settings.test.js` | palette editor (add, edit by hex, move, remove, reset, classic), saturation and contrast, opacity, text color, borders, defaults for new notes, live preview |
 | `edges.test.js` | full recycle bin, 60 notes, wheel scrolling, drag-selecting text, keyboard in menus, workspace slides, missing glyphs |
 
 Every test starts from `sh.reset()`: default settings, an empty board (or the notes you pass), no menus or windows. After each test the Shell log must hold no errors or warnings from the extension; a failing test leaves `tests/ui/output/FAILED-<name>.png`.
@@ -96,7 +97,7 @@ Open now: none.
 
 ### Does the suite catch bugs?
 
-`tools/mutation-check.py` plants known bugs one at a time in a scratch copy and runs the tests that should notice each. Every entry must report CAUGHT; MISSED means a blind spot to close with a test, STALE means the code moved and the entry needs its text updated. It is slow, so it is not in preflight: run it after changing tests, and add an entry when you add behaviour worth guarding. Last run: 12 of 12 caught.
+`tools/mutation-check.py` plants known bugs one at a time in a scratch copy and runs the tests that should notice each. Every entry must report CAUGHT; MISSED means a blind spot to close with a test, STALE means the code moved and the entry needs its text updated. It is slow, so it is not in preflight: run it after changing tests, and add an entry when you add behaviour worth guarding. Last run: 12 of 12 caught (the two appearance entries were added later; run them when you touch colors).
 
 ### Limits
 

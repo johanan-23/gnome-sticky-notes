@@ -28,6 +28,8 @@ const SWITCHES = {
     'Fade notes in and out': 'fade-notes',
     'Use system font': 'use-system-font',
     'Show top-bar icon': 'show-indicator',
+    'Pick the text color automatically': 'auto-text-color',
+    'Draw a border': 'show-border',
 };
 
 function schemaKeys() {
@@ -40,7 +42,8 @@ describe('preferences window', () => {
         const p = await open();
         const {groups, rows} = await p.state();
         assert.deepEqual(groups.map(g => g.title).filter(Boolean),
-            ['Desktop', 'Font', 'New notes', 'Size limit', 'Top bar', 'Shortcuts']);
+            ['Desktop', 'New notes', 'Size limit', 'Top bar', 'Shortcuts',
+                'Preview', 'Palette', 'Colors', 'Notes', 'Font']);
         assert.ok(rows.length >= 12, `${rows.length} rows`);
         assert.deepEqual(p.problems(), []);
         await ctx.sh.shot('prefs-top');
@@ -59,6 +62,16 @@ describe('preferences window', () => {
             ...(titles.includes('Maximum height') ? ['max-height'] : []),
             ...(titles.includes('New note at the pointer') ? ['new-note'] : []),
             ...(titles.includes('Show or hide every note') ? ['toggle-notes'] : []),
+            ...(titles.includes('Reset to the default colors') ? ['palette'] : []),
+            ...(titles.includes('Saturation') ? ['color-saturation'] : []),
+            ...(titles.includes('Contrast') ? ['color-contrast'] : []),
+            ...(titles.includes('Color of new notes') ? ['default-color'] : []),
+            ...(titles.includes('Background opacity') ? ['note-opacity'] : []),
+            ...(titles.includes('Pick the text color automatically') ? ['auto-text-color'] : []),
+            ...(titles.includes('Text color') ? ['text-color'] : []),
+            ...(titles.includes('Draw a border') ? ['show-border'] : []),
+            ...(titles.includes('Border color') ? ['border-color'] : []),
+            ...(titles.includes('Text size of new notes') ? ['note-font-size'] : []),
         ]);
         const missing = schemaKeys().filter(key => !covered.has(key));
         assert.deepEqual(missing, [], 'every schema key has a row in the preferences');

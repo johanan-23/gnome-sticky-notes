@@ -83,6 +83,7 @@ install_into() {
     rm -rf "${ext:?}/$uuid"
     mkdir -p "$ext/$uuid/schemas" "$ext/$helper"
     cp extension/metadata.json extension/*.js extension/stylesheet.css "$ext/$uuid/"
+    cp -a extension/prefs "$ext/$uuid/"
     cp -a extension/icons "$ext/$uuid/"
     cp extension/schemas/*.gschema.xml "$ext/$uuid/schemas/"
     glib-compile-schemas "$ext/$uuid/schemas"

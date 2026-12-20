@@ -7,6 +7,8 @@ uuid="$(python3 -c 'import json; print(json.load(open("extension/metadata.json")
 ext="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/${uuid}"
 mkdir -p "$ext/schemas"
 cp extension/metadata.json extension/*.js extension/stylesheet.css "$ext/"
+rm -rf "${ext:?}/prefs"
+cp -a extension/prefs "$ext/"
 # Drop the socket client and window adopter from older installs.
 rm -f "$ext/client.js" "$ext/windows.js"
 rm -rf "${ext:?}/icons" "${ext:?}/bin"

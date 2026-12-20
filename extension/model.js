@@ -3,34 +3,6 @@
 
 import {lineMark} from './format.js';
 
-export const PALETTE = [
-    'sand', 'blossom', 'mint', 'sky', 'lilac', 'peach', 'lemon', 'cream',
-    'apricot', 'coral', 'rose', 'mauve', 'iris', 'mist', 'sage', 'aqua',
-];
-
-export const COLOR_LABELS = {
-    sand: 'Sand',
-    blossom: 'Blossom',
-    mint: 'Mint',
-    sky: 'Sky',
-    lilac: 'Lilac',
-    peach: 'Peach',
-    lemon: 'Lemon',
-    cream: 'Cream',
-    apricot: 'Apricot',
-    coral: 'Coral',
-    rose: 'Rose',
-    mauve: 'Mauve',
-    iris: 'Iris',
-    mist: 'Mist',
-    sage: 'Sage',
-    aqua: 'Aqua',
-};
-
-// Hue order for the swatch grid. Values are palette indexes, so a note
-// saved before the extra colors keeps the swatch it already used.
-export const SWATCH_ORDER = [0, 6, 7, 5, 8, 9, 1, 10, 11, 4, 12, 3, 13, 2, 14, 15];
-
 export const MIN_W = 168;
 export const MIN_H = 112;
 export const TRASH_LIMIT = 40;
@@ -72,11 +44,14 @@ export function normalizeSize(size) {
     return 13;
 }
 
+// A palette position. The palette is a setting and can hold up to 32
+// colors, so a stored position is kept as is and wrapped when painted.
+// Negative positions from old files count back from the first 16.
 function colorIndex(value) {
     const n = Number(value);
     if (!Number.isInteger(n))
         return 0;
-    return ((n % PALETTE.length) + PALETTE.length) % PALETTE.length;
+    return n < 0 ? ((n % 16) + 16) % 16 : n;
 }
 
 function copySpans(spans) {

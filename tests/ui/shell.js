@@ -308,6 +308,41 @@ export class Prefs {
         return this.row(title);
     }
 
+    // Shows a page of the window: 'general' or 'appearance'.
+    async page(name) {
+        await this._ask({cmd: 'page', name});
+    }
+
+    // Clicks a button in a group's header, such as the palette's "Add a color".
+    async clickGroupButton(group, name, retried = false) {
+        const {groups} = await this.state();
+        const found = groups.find(g => g.title === group);
+        if (!found)
+            throw new Error(`no group ${group}`);
+        if (!found.buttons.length && !retried) {
+            await this.page(found.page);
+            return this.clickGroupButton(group, name, true);
+        }
+        const button = found.buttons.find(b => b.name === name);
+        if (!button)
+            throw new Error(`group ${group} has no button ${name}`);
+        const [x, y] = this._screen(button.rect);
+        await this.shell.run(`await T.click(${x}, ${y}); await T.wait(300);`);
+    }
+
+    // Clicks a row's text field, replaces its text by typing, and presses Enter.
+    async typeInto(title, text) {
+        await this.click(title, 'entry');
+        await this.shell.run(`
+            await T.key('a', ['Control_L']);
+            await T.type(${JSON.stringify(text)});
+            await T.key('Return');
+            await T.wait(300);
+        `);
+        const {rows} = await this.state();
+        return rows.find(r => r.title === title) ?? null;
+    }
+
     // Screen point of a rect the host reported in surface pixels.
     _screen(rect) {
         return [this.frame.x + rect.cx, this.frame.y + rect.cy];
@@ -318,12 +353,21 @@ export class Prefs {
         let row = await this.row(title);
         if (!row.visible)
             row = await this.reveal(title);
-        const rect = row[part] ?? row.rect;
+        let rect = row[part] ?? row.rect;
+        if (part.startsWith('button:')) {
+            const name = part.slice('button:'.length);
+            const button = row.buttons.find(b => b.name === name);
+            if (!button)
+                throw new Error(`row ${title} has no button ${name}; it has ${row.buttons.map(b => b.name).join(', ')}`);
+            rect = button.rect;
+        }
         if (!rect)
             throw new Error(`row ${title} has no ${part}`);
         const [x, y] = this._screen(rect);
         await this.shell.run(`await T.click(${x}, ${y}); await T.wait(250);`);
-        return this.row(title);
+        // A click can rename or remove its own row (a palette color).
+        const {rows} = await this.state();
+        return rows.find(r => r.title === title) ?? null;
     }
 
     async close() {

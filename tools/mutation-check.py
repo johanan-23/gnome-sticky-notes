@@ -62,6 +62,12 @@ MUTANTS = [
      '            view.text.font_name = this._noteFont(view.note.size);\n            view.text.queue_relayout();',
      '            view.text.queue_relayout();',
      ['settings']),
+    ('palette setting ignored', 'extension/notes.js',
+     "const next = readPalette(this._settings.get_strv('palette'));", 'const next = this._palette;',
+     ['appearance-settings']),
+    ('note opacity ignored', 'extension/notes.js',
+     '`background-color: ${rgba(colors.background, colors.alpha)};', '`background-color: ${rgba(colors.background, 1)};',
+     ['appearance-settings']),
 ]
 
 

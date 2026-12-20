@@ -8,6 +8,8 @@ Sticky Notes is free software under the GNU General Public License, version 2 or
 
 The top-bar icon creates a note, hides or shows every note, and keeps a recycle bin. Settings live in the same menu. The icon can be hidden in Settings; the shortcuts keep working, and Settings stay reachable from the Extensions app.
 
+Settings has an Appearance page: edit, add, reorder or remove the note colors (by picker or hex value), adjust their saturation and contrast, make notes see-through, choose the text and border colors, and pick the color and text size of new notes, with a live preview.
+
 | Action | Default shortcut |
 | --- | --- |
 | New note at the pointer | Ctrl+Super+N |

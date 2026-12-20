@@ -17,6 +17,14 @@ const BEHAVIOR_KEYS = [
     'note-height',
     'max-width',
     'max-height',
+    'palette',
+    'color-saturation',
+    'color-contrast',
+    'note-opacity',
+    'auto-text-color',
+    'text-color',
+    'show-border',
+    'border-color',
 ];
 
 export default class StickyNotesExtension extends Extension {
