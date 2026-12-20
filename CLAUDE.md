@@ -97,7 +97,7 @@ Open now: none.
 
 ### Does the suite catch bugs?
 
-`tools/mutation-check.py` plants known bugs one at a time in a scratch copy and runs the tests that should notice each. Every entry must report CAUGHT; MISSED means a blind spot to close with a test, STALE means the code moved and the entry needs its text updated. It is slow, so it is not in preflight: run it after changing tests, and add an entry when you add behaviour worth guarding. Last run: 12 of 12 caught (the two appearance entries were added later; run them when you touch colors).
+`tools/mutation-check.py` plants known bugs one at a time in a scratch copy and runs the tests that should notice each. Every entry must report CAUGHT; MISSED means a blind spot to close with a test, STALE means the code moved and the entry needs its text updated. It is slow, so it is not in preflight: run it after changing tests, and add an entry when you add behaviour worth guarding. Last run: 14 of 14 caught.
 
 ### Limits
 
