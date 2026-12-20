@@ -68,24 +68,16 @@ If you add or rename a key in `extension/schemas/org.gnome.shell.extensions.stic
 
 ### Checks
 
-CI runs these on every pull request and on every push to `master`. You can run the same checks locally before opening a PR.
-
-ESLint and the unit tests for the pure note logic (`format.js`, `model.js`) need Node.js 22 or newer:
+Every pull request must pass the preflight, and CI runs the same script on every pull request, every push to `master`, and before every release:
 
 ```bash
 npm ci
-npm run check
+bash tools/preflight.sh
 ```
 
-To build the upload zip and check it against the extensions.gnome.org review rules, using [shexli](https://pypi.org/project/shexli/) when it is installed:
+It runs ESLint, the unit tests, ShellCheck, the schema check, builds the upload zip, checks it against the extensions.gnome.org review rules with [shexli](https://pypi.org/project/shexli/), and runs the UI tests. It needs Node.js 24 or newer, ShellCheck, `pip install shexli==0.2.1`, and GNOME Shell for the UI tests (`--no-ui` skips them locally; CI always runs them).
 
-```bash
-./tools/pack.sh
-python3 -m venv .venv
-. .venv/bin/activate
-pip install shexli==0.2.1
-python3 tools/check-ego.py dist/sticky-notes@johanan.in.shell-extension.zip
-```
+The UI tests (`npm run test:ui`) start a throwaway headless GNOME Shell, separate from your session, and drive the real extension with a virtual mouse and keyboard: creating, dragging, resizing, typing, formatting, menus, shortcuts, every setting, and the preferences window. They save screenshots to `tests/ui/output/` for review. See [AGENTS.md](AGENTS.md) for how to write one, and `tools/headless-shell.sh` to poke at the test shell by hand.
 
 shexli reports `shell-version` 51 as a future release (`EGO-M-004`). That check is out of date, and `check-ego.py` ignores it. Leave `"50"` and `"51"` in `extension/metadata.json`.
 
@@ -95,7 +87,7 @@ Each CI run attaches the built zip as an artifact. Pushing a tag such as `v3` pu
 
 1. Fork the repository on GitHub and clone your fork.
 2. Create a branch from `master` with a short descriptive name, for example `fix-note-resize`.
-3. Make your change, install it with `./install.sh`, and try it in a real or nested Shell. Check the journal for errors.
+3. Make your change, add or update a UI test for it in `tests/ui/`, and run `bash tools/preflight.sh` until it passes. Try it in a real or nested Shell too.
 4. Keep commits focused, and write commit messages that say what changed and why.
 5. Push the branch to your fork and open a pull request against `master`. In the description, say what the change does, how you tested it, and include a screenshot or short recording for anything visible.
 
@@ -114,5 +106,8 @@ If you are unsure whether a change is wanted, open an issue first to discuss it.
 | `tools/pack.sh` | Build the extension zip into `dist/` |
 | `tools/check-ego.py` | Check the built zip against the extensions.gnome.org review rules |
 | `tests/` | Unit tests for `extension/format.js` and `extension/model.js` (`npm test`) |
-| `.github/workflows/` | CI (lint, tests, schema, zip check) and tag-triggered releases |
+| `tests/ui/` | UI tests in a headless GNOME Shell (`npm run test:ui`) |
+| `tools/preflight.sh` | Every check a change must pass; CI runs it |
+| `tools/headless-shell.sh`, `tools/headless-helper/` | Throwaway headless GNOME Shell for the UI tests and for poking at by hand |
+| `.github/workflows/` | CI (the preflight) and tag-triggered releases |
 | `tools/cc`, `tools/gen-sysroot.sh` | Fallback linker for building `src/` on a machine without a C compiler or gtk4 development files. Not needed for extension work. |
