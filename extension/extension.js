@@ -17,23 +17,31 @@ const BEHAVIOR_KEYS = [
     'note-height',
     'max-width',
     'max-height',
+    'palette',
+    'color-saturation',
+    'color-contrast',
+    'note-opacity',
+    'auto-text-color',
+    'text-color',
+    'show-border',
+    'border-color',
 ];
 
 export default class StickyNotesExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._board = new NoteBoard(this._settings);
-        this._menu = new NotesMenu(this.path, this._board, this._settings, () => this.openPreferences());
+        this._menu = null;
 
         this._bindKeys();
         this._watchSettings();
-        this._menu.addToPanel();
+        this._syncIndicator();
     }
 
     disable() {
         this._unbindKeys();
         this._settings.disconnectObject(this);
-        this._menu.destroy();
+        this._menu?.destroy();
         this._menu = null;
         this._board.destroy();
         this._board = null;
@@ -62,11 +70,23 @@ export default class StickyNotesExtension extends Extension {
         this._bindKeys();
     }
 
+    _syncIndicator() {
+        const show = this._settings.get_boolean('show-indicator');
+        if (show && !this._menu) {
+            this._menu = new NotesMenu(this.path, this._board, this._settings, () => this.openPreferences());
+            this._menu.addToPanel();
+        } else if (!show && this._menu) {
+            this._menu.destroy();
+            this._menu = null;
+        }
+    }
+
     _watchSettings() {
         for (const key of BEHAVIOR_KEYS)
             this._settings.connectObject(`changed::${key}`, () => this._board.applySettings(), this);
         for (const key of ['new-note', 'toggle-notes'])
             this._settings.connectObject(`changed::${key}`, () => this._rebindKeys(), this);
+        this._settings.connectObject('changed::show-indicator', () => this._syncIndicator(), this);
     }
 }
 

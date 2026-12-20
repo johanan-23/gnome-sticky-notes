@@ -16,82 +16,82 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint-and-test:
-    name: Lint and unit tests
+  preflight:
+    name: Preflight (GNOME ${{ matrix.gnome }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    # The UI tests run in a real GNOME Shell of each version metadata.json
+    # lists. Keep this matrix in step with shell-version.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gnome: 50
+            fedora: 44
+          - gnome: 51
+            fedora: 45
+    container:
+      image: registry.fedoraproject.org/fedora:${{ matrix.fedora }}
+      # Screenshots are PNG-encoded by glycin, which runs its loaders under
+      # bubblewrap; bubblewrap needs namespaces a default container denies.
+      options: --privileged
     steps:
+      - name: Install GNOME Shell and the check tools
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gnome-shell mesa-dri-drivers dbus-daemon dbus-tools \
+            python3 python3-pip glib2 zip unzip ShellCheck \
+            procps-ng util-linux findutils git tar
+          # The fonts a Fedora Workstation desktop draws notes with, including
+          # the symbols font that has the checkbox glyphs.
+          dnf install -y --setopt=install_weak_deps=False \
+            default-fonts-core-sans default-fonts-core-serif default-fonts-core-emoji \
+            google-noto-sans-symbols-2-fonts
+          # Pinned: newer releases may change rule ids that tools/check-ego.py knows about.
+          pip install shexli==0.2.1
+
       - uses: actions/checkout@v7
 
+      # Fedora's default Node is 22; the UI suite needs 24 (--test-global-setup).
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
 
-      - name: ESLint
-        run: npx eslint extension tests eslint.config.js
-
-      - name: Unit tests (format.js, model.js, history.js)
-        run: npm test
-
-      - name: ShellCheck
-        run: shellcheck --severity=warning install.sh tools/pack.sh
-
-  schema:
-    name: GSettings schema
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install glib-compile-schemas
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libglib2.0-bin
-
-      - name: Compile schema (strict, dry run)
-        run: glib-compile-schemas --strict --dry-run extension/schemas
-
-  package:
-    name: Build and check upload zip
-    needs: [lint-and-test, schema]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.13'
-
-      # Pinned: newer releases may change rule ids that tools/check-ego.py knows about.
-      - name: Install shexli
-        run: pip install shexli==0.2.1
-
-      - name: Build zip
-        run: bash tools/pack.sh
-
-      - name: Check against extensions.gnome.org rules
-        run: python3 tools/check-ego.py dist/*.shell-extension.zip
+      # The same command contributors run before opening a pull request:
+      # ESLint, unit tests, ShellCheck, schema, zip, extensions.gnome.org
+      # rules, and the UI suite in a headless GNOME Shell.
+      - name: tools/preflight.sh
+        run: bash tools/preflight.sh
 
       - name: Summary
+        if: always()
         run: |
           {
             echo '### Upload zip'
             echo
-            echo '| File | Size |'
-            echo '| --- | --- |'
-            for f in dist/*.zip; do echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
+            for f in dist/*.zip; do [ -f "$f" ] && echo "- \`$(basename "$f")\` $(du -h "$f" | cut -f1)"; done
             echo
-            echo '<details><summary>Contents</summary>'
+            echo '### UI screenshots'
             echo
-            echo '```'
-            unzip -l dist/*.zip
-            echo '```'
-            echo '</details>'
+            echo "Download the \`ui-screenshots-gnome-${{ matrix.gnome }}\` artifact to review them."
+            ls tests/ui/output/*.png 2>/dev/null | sed 's|.*/|- |'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ui-screenshots-gnome-${{ matrix.gnome }}
+          path: tests/ui/output/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The zip is the same on both; the release workflow takes this one.
+      - uses: actions/upload-artifact@v7
+        if: matrix.gnome == 51
         with:
           name: shell-extension-zip
           path: dist/*.shell-extension.zip

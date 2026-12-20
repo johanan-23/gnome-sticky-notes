@@ -10,7 +10,9 @@
   "scripts": {
     "lint": "eslint extension tests",
     "test": "node --test tests/*.test.js",
-    "check": "npm run lint && npm test"
+    "check": "npm run lint && npm test",
+    "test:ui": "node --test --test-concurrency=1 --test-global-setup=tests/ui/setup.js tests/ui/*.test.js",
+    "preflight": "bash tools/preflight.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

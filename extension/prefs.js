@@ -7,14 +7,17 @@ import Pango from 'gi://Pango';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {AppearancePage} from './prefs/appearance.js';
+
 export default class StickyNotesPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_search_enabled(true);
-        window.set_default_size(620, 680);
+        window.set_default_size(640, 720);
 
         const page = new Adw.PreferencesPage({
-            title: 'Sticky Notes',
+            name: 'general',
+            title: 'General',
             icon_name: 'preferences-system-symbolic',
         });
 
@@ -48,20 +51,6 @@ export default class StickyNotesPreferences extends ExtensionPreferences {
         ));
         page.add(behavior);
 
-        const font = new Adw.PreferencesGroup({
-            title: 'Font',
-            description: 'Typeface used in notes. Each note keeps its own text size.',
-        });
-        font.add(switchRow(
-            settings,
-            'use-system-font',
-            'Use system font',
-            'Follow the GNOME desktop interface font',
-        ));
-        const fontRow = new FontRow(settings);
-        font.add(fontRow);
-        page.add(font);
-
         const size = new Adw.PreferencesGroup({
             title: 'New notes',
             description: 'Size used by the top-bar menu, the note menu, and the shortcuts. A new note stays inside the size limit.',
@@ -92,6 +81,15 @@ export default class StickyNotesPreferences extends ExtensionPreferences {
         ));
         page.add(limit);
 
+        const panel = new Adw.PreferencesGroup({title: 'Top bar'});
+        panel.add(switchRow(
+            settings,
+            'show-indicator',
+            'Show top-bar icon',
+            'When hidden, use the shortcuts below. Settings stay reachable from the Extensions app.',
+        ));
+        page.add(panel);
+
         const shortcuts = new Adw.PreferencesGroup({
             title: 'Shortcuts',
             description: 'Click a row, then press the new keys. Backspace disables it.',
@@ -105,7 +103,13 @@ export default class StickyNotesPreferences extends ExtensionPreferences {
         page.add(shortcuts);
 
         window.add(page);
+
+        const fontRow = new FontRow(settings);
+        const appearance = new AppearancePage(settings, {switchRow, spinRow, fontRow});
+        window.add(appearance);
+
         window.connect('close-request', () => {
+            appearance.disconnectSettings();
             fontRow.disconnectSettings();
             for (const row of shortcutRows)
                 row.disconnectSettings();

@@ -16,12 +16,15 @@ const gjs = {
     clearTimeout: 'readonly',
     setInterval: 'readonly',
     clearInterval: 'readonly',
+    ARGV: 'readonly',
 };
 
 export default [
     js.configs.recommended,
     {
-        files: ['extension/**/*.js'],
+        // Code that runs under GJS: the extension, the test-only Shell
+        // helper, and the host that runs prefs.js for the UI tests.
+        files: ['extension/**/*.js', 'tools/headless-helper/**/*.js', 'tests/ui/prefs-host.js'],
         languageOptions: {
             ecmaVersion: 2024,
             sourceType: 'module',
@@ -37,6 +40,7 @@ export default [
     },
     {
         files: ['tests/**/*.js', 'eslint.config.js'],
+        ignores: ['tests/ui/prefs-host.js'],
         languageOptions: {
             ecmaVersion: 2024,
             sourceType: 'module',

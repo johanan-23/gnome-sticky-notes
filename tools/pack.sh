@@ -12,6 +12,8 @@ rm -rf "$stage"
 mkdir -p "$stage/schemas" "$stage/icons"
 
 cp extension/metadata.json extension/*.js extension/stylesheet.css "$stage/"
+# Preferences-only modules: GTK may be imported here, never in the Shell.
+cp -a extension/prefs "$stage/"
 cp LICENSE "$stage/LICENSE"
 cp extension/schemas/org.gnome.shell.extensions.sticky-notes.gschema.xml "$stage/schemas/"
 cp -a extension/icons/. "$stage/icons/"

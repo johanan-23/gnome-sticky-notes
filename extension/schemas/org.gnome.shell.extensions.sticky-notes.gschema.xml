@@ -9,6 +9,11 @@
       <default>["&lt;Control&gt;&lt;Super&gt;h"]</default>
       <summary>Show or hide every note</summary>
     </key>
+    <key name="show-indicator" type="b">
+      <default>true</default>
+      <summary>Show the top-bar icon</summary>
+      <description>When hidden, use the keyboard shortcuts for notes and the Extensions app for settings.</description>
+    </key>
     <key name="stick" type="b">
       <default>true</default>
       <summary>Show notes on all workspaces</summary>
@@ -37,6 +42,60 @@
       <default>""</default>
       <summary>Custom font</summary>
       <description>Font family and style used in notes when not following the system font.</description>
+    </key>
+    <key name="palette" type="as">
+      <default>['#f0de96', '#f5b7c0', '#a9e4c5', '#a8d3f5', '#ceb9f0', '#ffc39f', '#fce780', '#f5e4c4', '#ffb986', '#ffafa0', '#f5a4bc', '#ddb5d9', '#bdb0f0', '#a9e1ea', '#b7d6a4', '#98dfd0']</default>
+      <summary>Note colors</summary>
+      <description>Hex colors notes can take, in order. Up to 32. Notes keep their color when it moves in the list.</description>
+    </key>
+    <key name="color-saturation" type="d">
+      <default>1.0</default>
+      <range min="0.0" max="2.0"/>
+      <summary>Color saturation</summary>
+      <description>Multiplies the saturation of every palette color. 1 leaves them as they are.</description>
+    </key>
+    <key name="color-contrast" type="d">
+      <default>1.0</default>
+      <range min="0.5" max="1.5"/>
+      <summary>Color contrast</summary>
+      <description>Above 1, light colors get lighter and dark ones darker; below 1, they move towards grey.</description>
+    </key>
+    <key name="default-color" type="i">
+      <default>-1</default>
+      <range min="-1" max="31"/>
+      <summary>Color of new notes</summary>
+      <description>A palette position, or -1 to take each color in turn.</description>
+    </key>
+    <key name="note-opacity" type="i">
+      <default>100</default>
+      <range min="40" max="100"/>
+      <summary>Note background opacity</summary>
+      <description>Percent. The text stays fully opaque.</description>
+    </key>
+    <key name="auto-text-color" type="b">
+      <default>true</default>
+      <summary>Pick the text color automatically</summary>
+      <description>Dark text on light notes and light text on dark ones, whichever reads better.</description>
+    </key>
+    <key name="text-color" type="s">
+      <default>""</default>
+      <summary>Text color</summary>
+      <description>Hex color of note text when it is not picked automatically. Empty for the default dark ink.</description>
+    </key>
+    <key name="show-border" type="b">
+      <default>true</default>
+      <summary>Draw a border around notes</summary>
+    </key>
+    <key name="border-color" type="s">
+      <default>""</default>
+      <summary>Border color</summary>
+      <description>Hex color, or empty for a faint border that suits the note.</description>
+    </key>
+    <key name="note-font-size" type="i">
+      <default>13</default>
+      <range min="11" max="16"/>
+      <summary>Text size of new notes</summary>
+      <description>In points. Each note can change its own from its menu.</description>
     </key>
     <key name="note-width" type="i">
       <default>230</default>
