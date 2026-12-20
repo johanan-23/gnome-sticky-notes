@@ -6,7 +6,7 @@ Sticky Notes is free software under the GNU General Public License, version 2 or
 
 ## Daily use
 
-The top-bar icon creates a note, hides or shows every note, and keeps a recycle bin. Settings live in the same menu.
+The top-bar icon creates a note, hides or shows every note, and keeps a recycle bin. Settings live in the same menu. The icon can be hidden in Settings; the shortcuts keep working, and Settings stay reachable from the Extensions app.
 
 | Action | Default shortcut |
 | --- | --- |

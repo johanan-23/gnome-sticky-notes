@@ -92,6 +92,15 @@ export default class StickyNotesPreferences extends ExtensionPreferences {
         ));
         page.add(limit);
 
+        const panel = new Adw.PreferencesGroup({title: 'Top bar'});
+        panel.add(switchRow(
+            settings,
+            'show-indicator',
+            'Show top-bar icon',
+            'When hidden, use the shortcuts below. Settings stay reachable from the Extensions app.',
+        ));
+        page.add(panel);
+
         const shortcuts = new Adw.PreferencesGroup({
             title: 'Shortcuts',
             description: 'Click a row, then press the new keys. Backspace disables it.',

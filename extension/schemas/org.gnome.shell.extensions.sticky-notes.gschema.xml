@@ -9,6 +9,11 @@
       <default>["&lt;Control&gt;&lt;Super&gt;h"]</default>
       <summary>Show or hide every note</summary>
     </key>
+    <key name="show-indicator" type="b">
+      <default>true</default>
+      <summary>Show the top-bar icon</summary>
+      <description>When hidden, use the keyboard shortcuts for notes and the Extensions app for settings.</description>
+    </key>
     <key name="stick" type="b">
       <default>true</default>
       <summary>Show notes on all workspaces</summary>
