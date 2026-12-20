@@ -92,11 +92,7 @@ From Node, `ctx.sh` has `run(body)`, `reset({store, settings})`, `setting(key, v
 
 A test for a confirmed bug that is not fixed yet is marked `{todo: 'known bug: ...'}`. It still runs and shows in every report, but does not fail the gate. When you fix the bug, remove the `todo` so the test guards it from then on. Never use `todo` or `skip` to get a failing test out of the way. A bug on one GNOME version only calls `t.todo(...)` inside the test after checking `await ctx.sh.shellVersion()`, so the other versions keep guarding the behaviour.
 
-Open now:
-
-- A new or duplicated note does not take the typing while another note is focused; the text goes to the old note (`editing`, `note-menu`, `shortcuts`).
-- After Ctrl+A, Ctrl+X, the first character typed stays selected and the next one replaces it (`editing`, two tests).
-- GNOME 50 only: BackSpace on an empty bullet line removes the first line's bullet and selects all the text (`formatting`).
+Open now: none.
 
 ### Does the suite catch bugs?
 

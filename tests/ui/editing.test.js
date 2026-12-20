@@ -92,9 +92,7 @@ describe('editing', () => {
         assert.equal(r.redone.at(-1), 'first second', `redo comes back: ${JSON.stringify(r.redone)}`);
     });
 
-    it('selects all, cuts and pastes through the clipboard', {
-        todo: 'known bug: after Ctrl+X the next typed character stays selected, so the paste replaces it',
-    }, async () => {
+    it('selects all, cuts and pastes through the clipboard', async () => {
         await typingIn('move me');
         const r = await ctx.sh.run(`
             await T.key('a', ['Control_L']);
@@ -109,9 +107,7 @@ describe('editing', () => {
         assert.deepEqual(r, {afterCut: '', now: '>move me'});
     });
 
-    it('keeps every character typed right after a cut', {
-        todo: 'known bug: after Ctrl+A, Ctrl+X, typing "hello" leaves "ello"',
-    }, async () => {
+    it('keeps every character typed right after a cut', async () => {
         await typingIn('move me');
         const r = await ctx.sh.run(`
             await T.key('a', ['Control_L']);

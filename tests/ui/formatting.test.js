@@ -118,9 +118,7 @@ describe('formatting bar', () => {
         await ctx.sh.shot('formatting-checkboxes');
     });
 
-    it('starts a bullet list and removes the bullet on BackSpace', async t => {
-        if (await ctx.sh.shellVersion() === 50)
-            t.todo('known bug on GNOME 50: BackSpace on an empty bullet removes the first line\'s bullet and selects all');
+    it('starts a bullet list and removes the bullet on BackSpace', async () => {
         await typingIn();
         const r = await ctx.sh.run(`
             const v = T.view();
@@ -131,10 +129,11 @@ describe('formatting bar', () => {
             const continued = v.note.text;
             await T.key('BackSpace');
             await T.wait(150);
-            return {continued, after: v.note.text};
+            return {continued, after: v.note.text, selected: v.text.get_selection()};
         `);
         assert.equal(r.continued, `${BULLET}point\n${BULLET}`);
-        assert.ok(!r.after.endsWith(BULLET), `BackSpace removes the empty bullet: ${JSON.stringify(r.after)}`);
+        assert.equal(r.after, `${BULLET}point\n`, 'BackSpace removes the empty bullet, not the first one');
+        assert.ok(!r.selected, 'nothing is left selected');
     });
 
     it('makes selected text larger and smaller, and shows the size', async () => {

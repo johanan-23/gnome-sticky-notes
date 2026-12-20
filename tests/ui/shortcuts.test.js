@@ -21,9 +21,7 @@ describe('shortcuts', () => {
         assert.deepEqual(r, {near: true, text: 'quick'});
     });
 
-    it('Ctrl+Super+N while typing in a note moves the typing to the new note', {
-        todo: 'known bug: keyboard focus stays in the old note, so text goes there',
-    }, async () => {
+    it('Ctrl+Super+N while typing in a note moves the typing to the new note', async () => {
         await ctx.sh.reset({store: store([note({id: 1, x: 100, y: 100, text: 'old'})])});
         const r = await ctx.sh.run(`
             const old = T.view(1);

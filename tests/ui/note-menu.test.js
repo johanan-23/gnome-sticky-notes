@@ -89,9 +89,7 @@ describe('note menu', () => {
         assert.deepEqual(r, {text: 'Twin', color: 3, overlap: false});
     });
 
-    it('the duplicate takes the typing', {
-        todo: 'known bug: a new note is not focused while another note is focused (_focusLater)',
-    }, async () => {
+    it('the duplicate takes the typing', async () => {
         await withNote({text: 'Twin'});
         const r = await ctx.sh.run(`${OPEN}
             await T.clickLabel(menu.actor, 'Duplicate');

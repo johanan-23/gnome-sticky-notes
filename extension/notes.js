@@ -640,10 +640,13 @@ export class NoteBoard {
     _focusLater(view) {
         if (view.focusId)
             GLib.Source.remove(view.focusId);
+        // The note focused when this note was made, such as the one being
+        // typed in when the shortcut was pressed. The new note takes over
+        // from it; only a click on another note before idle keeps focus.
+        const before = this._focused;
         view.focusId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             view.focusId = 0;
-            // A click on another note in this same turn wins.
-            if (!this._focused || this._focused === view)
+            if (this._focused === before || this._focused === view)
                 this._focus(view, true);
             return GLib.SOURCE_REMOVE;
         });
@@ -1274,7 +1277,9 @@ export class NoteBoard {
             return this._insertNewline(view) ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
         if (key === Clutter.KEY_BackSpace && !control && !view.note.locked &&
             view.text.cursor_position === view.text.selection_bound) {
-            const next = backspaceMarker(view.note.text, view.text.cursor_position);
+            // Clutter reports the end of the text as -1; unclamped, that
+            // reads as the start and the first line's marker went instead.
+            const next = backspaceMarker(view.note.text, this._clampIndex(view, view.text.cursor_position));
             if (next) {
                 this._commitText(view, next.text, next.cursor);
                 return Clutter.EVENT_STOP;
@@ -1365,7 +1370,10 @@ export class NoteBoard {
         view.note.spans = spans;
         view.note.sizes = sizes;
         view.text.set_text(text);
-        view.text.set_cursor_position(cursor);
+        // Both ends of the selection, or the text between the old bound and
+        // the caret stays selected. The end of the text is -1 to Clutter.
+        const caret = cursor < 0 || cursor >= Array.from(text).length ? -1 : cursor;
+        view.text.set_selection(caret, caret);
         view.rewrite = false;
         this._showAttrs(view);
         this._syncRibbon(view);
@@ -1508,7 +1516,13 @@ export class NoteBoard {
         } finally {
             view.batch = false;
         }
-        const caret = start + Array.from(insert).length;
+        // Clutter writes the end of the text as -1. A caret given as the
+        // length instead (0 in an empty note) leaves the two ends of the
+        // selection apart once more text is typed, and that text ends up
+        // selected, so the next key replaces it.
+        let caret = start + Array.from(insert).length;
+        if (caret >= Array.from(view.text.text).length)
+            caret = -1;
         view.text.set_selection(caret, caret);
         this._keepTyping(view);
     }
